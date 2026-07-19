@@ -1,0 +1,192 @@
+{
+  "info": {
+    "name": "AgendaMe API",
+    "description": "Colección de pruebas para la API de AgendaMe: autenticación JWT, roles y CRUD de tareas/categorías/recordatorios.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "access_token", "value": "" },
+    { "key": "refresh_token", "value": "" },
+    { "key": "id_tarea", "value": "" },
+    { "key": "id_trabajo", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Registro",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"correo\": \"maria@example.com\",\n  \"password\": \"Clave1234\"\n}" },
+            "url": "{{base_url}}/auth/registro"
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"correo\": \"maria@example.com\",\n  \"password\": \"Clave1234\"\n}" },
+            "url": "{{base_url}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('access_token', data.access_token);",
+                  "pm.collectionVariables.set('refresh_token', data.refresh_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}" },
+            "url": "{{base_url}}/auth/refresh"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tareas",
+      "item": [
+        {
+          "name": "Listar tareas (protegido)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/tareas"
+          }
+        },
+        {
+          "name": "Detalle tareas - ANTES (N+1, modo=lento)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/tareas/detalle?modo=lento"
+          }
+        },
+        {
+          "name": "Detalle tareas - DESPUES (eager loading, modo=optimizado)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/tareas/detalle?modo=optimizado"
+          }
+        },
+        {
+          "name": "Crear tarea (protegido)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Comprar ingredientes\",\n  \"descripcion\": \"Para la cena del sabado\"\n}" },
+            "url": "{{base_url}}/tareas"
+          }
+        },
+        {
+          "name": "Actualizar tarea (protegido)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"completada\": true\n}" },
+            "url": "{{base_url}}/tareas/{{id_tarea}}"
+          }
+        },
+        {
+          "name": "Eliminar tarea (protegido)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/tareas/{{id_tarea}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categorías",
+      "item": [
+        {
+          "name": "Listar categorías (protegido)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/categorias"
+          }
+        },
+        {
+          "name": "Crear categoría (protegido)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Hogar\"\n}" },
+            "url": "{{base_url}}/categorias"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recordatorios",
+      "item": [
+        {
+          "name": "Crear recordatorio (protegido, encola notificación async)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"mensaje\": \"Comprar pan\",\n  \"fecha_hora\": \"2026-07-15T09:00:00\"\n}" },
+            "url": "{{base_url}}/recordatorios"
+          }
+        },
+        {
+          "name": "Consultar estado del trabajo asíncrono",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/recordatorios/trabajos/{{id_trabajo}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administración (solo rol administrador)",
+      "item": [
+        {
+          "name": "Listar usuarios (403 si no es admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/admin/usuarios"
+          }
+        },
+        {
+          "name": "Desactivar usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/admin/usuarios/1/desactivar"
+          }
+        }
+      ]
+    }
+  ]
+}

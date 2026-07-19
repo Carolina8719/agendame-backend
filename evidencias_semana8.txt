@@ -1,0 +1,74 @@
+
+## 0. Registro y login del usuario de prueba
+{"id":1,"correo":"benchmark_671@example.com","rol":"usuario_estandar","activo":true}
+HTTP 201
+{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiY29ycmVvIjoiYmVuY2htYXJrXzY3MUBleGFtcGxlLmNvbSIsInJvbCI6InVzdWFyaW9fZXN0YW5kYXIiLCJpYXQiOjE3ODQ0OTA3NzIsImV4cCI6MTc4NDQ5MTY3MiwidHlwZSI6ImFjY2VzcyJ9.pMm7t-pHExJs0XDAh0TuEkbHukIYrDSFH-PPbg08qvs","refresh_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiaWF0IjoxNzg0NDkwNzcyLCJleHAiOjE3ODUwOTU1NzIsInR5cGUiOiJyZWZyZXNoIn0.Ww1Y-WjggIPC5CIlXIc1nXC4UaovdqlyE2WvGMoP5Mo","token_type":"bearer"}
+HTTP 200
+
+## 1. Preparar datos: 8 categorías distintas + 8 tareas (una por categoría)
+Datos creados: 8 categorías, 8 tareas (evidencia en consola, no se detalla en el archivo)
+
+## 2. ANTES: GET /tareas/detalle?modo=lento  (problema N+1: 1 + N consultas)
+HTTP/1.1 200 OK
+x-db-query-count: 9
+x-response-time-ms: 8.11
+
+## 3. DESPUÉS: GET /tareas/detalle?modo=optimizado  (eager loading: 2 consultas fijas)
+HTTP/1.1 200 OK
+x-db-query-count: 2
+x-response-time-ms: 6.53
+
+## 4. Verificación: ambos modos devuelven el mismo contenido
+Sin diferencias en el contenido (los datos son idénticos)
+
+## 5. Caché cache-aside en /categorias: primera llamada (MISS, consulta la BD)
+HTTP/1.1 200 OK
+x-db-query-count: 1
+x-response-time-ms: 3.22
+
+## 6. Caché cache-aside en /categorias: segunda llamada (HIT, sin consultar la BD)
+HTTP/1.1 200 OK
+x-db-query-count: 0
+x-response-time-ms: 1.19
+
+## 7. Crear una categoría nueva invalida la caché
+{"id":9,"nombre":"Nueva"}
+HTTP 201
+
+## 8. Tras crear, la siguiente lectura vuelve a ser MISS (dato fresco, ya con 9 categorías)
+HTTP/1.1 200 OK
+x-db-query-count: 1
+x-response-time-ms: 2.15
+Cantidad de categorías tras la invalidación: 9
+
+## 9. Tarea asíncrona: crear un recordatorio responde de inmediato (no espera el envío)
+Respuesta HTTP del POST /recordatorios:
+{"id":1,"mensaje":"Tomar agua","fecha_hora":"2026-08-01T09:00:00","id_tarea":null,"id_trabajo_notificacion":"f823eb37-f800-43b8-9908-3fe3fc3f2477"}
+Tiempo de respuesta del endpoint: 0.024 s  (la notificación real tarda ~2s en procesarse en segundo plano)
+
+## 10. Estado del trabajo justo después de crearlo (probablemente 'pendiente' o 'procesando')
+{"id_trabajo":"f823eb37-f800-43b8-9908-3fe3fc3f2477","estado":"procesando","id_recordatorio":1,"creado_en":"2026-07-19T19:52:53.462301","completado_en":null}
+HTTP 200
+
+## 11. Estado del trabajo tras esperar ~2.5s (debe estar 'completado')
+{"id_trabajo":"f823eb37-f800-43b8-9908-3fe3fc3f2477","estado":"completado","id_recordatorio":1,"creado_en":"2026-07-19T19:52:53.462301","completado_en":"2026-07-19T19:52:55.462705"}
+HTTP 200
+
+## 12. Autenticación optimizada: 3 requests seguidos a /tareas, mostrando X-DB-Query-Count
+--- request 1 ---
+HTTP/1.1 200 OK
+x-db-query-count: 1
+--- request 2 ---
+HTTP/1.1 200 OK
+x-db-query-count: 1
+--- request 3 ---
+HTTP/1.1 200 OK
+x-db-query-count: 1
+-e 
+## 13. Autenticación optimizada con usuario RECIÉN LOGUEADO (caché de 'usuario activo' vacía)
+--- request 1 (primera vez: MISS de caché de auth -> consulta BD para verificar 'activo') ---
+HTTP/1.1 200 OK
+x-db-query-count: 2
+--- request 2 (mismo usuario, inmediatamente después: HIT de caché de auth) ---
+HTTP/1.1 200 OK
+x-db-query-count: 1

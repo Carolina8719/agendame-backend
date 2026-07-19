@@ -1,0 +1,52 @@
+
+## 1. Registro de usuario estándar (público) - POST /auth/registro
+{"id":1,"correo":"maria@example.com","rol":"usuario_estandar","activo":true}
+HTTP 201
+
+## 2. Registro de administrador (público) - POST /auth/registro
+{"id":2,"correo":"admin@example.com","rol":"administrador","activo":true}
+HTTP 201
+
+## 3. Login con credenciales incorrectas - POST /auth/login
+{"detalle":"Correo o contraseña incorrectos"}
+HTTP 401
+
+## 4. Login correcto (usuario estándar) - POST /auth/login
+{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiY29ycmVvIjoibWFyaWFAZXhhbXBsZS5jb20iLCJyb2wiOiJ1c3VhcmlvX2VzdGFuZGFyIiwiaWF0IjoxNzgzODkxMzMxLCJleHAiOjE3ODM4OTIyMzEsInR5cGUiOiJhY2Nlc3MifQ.VRbu7H01XV2ElPs17HmwOOTvGi54UjRmfUDQxDhHzCA","refresh_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiaWF0IjoxNzgzODkxMzMxLCJleHAiOjE3ODQ0OTYxMzEsInR5cGUiOiJyZWZyZXNoIn0.ta1rHXx7Ci6HXg1pn4OmdNqN5qemJbTWhtp5M3Uhp9k","token_type":"bearer"}
+HTTP 200
+
+## 5. Login correcto (administrador) - POST /auth/login
+{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwiY29ycmVvIjoiYWRtaW5AZXhhbXBsZS5jb20iLCJyb2wiOiJhZG1pbmlzdHJhZG9yIiwiaWF0IjoxNzgzODkxMzMxLCJleHAiOjE3ODM4OTIyMzEsInR5cGUiOiJhY2Nlc3MifQ.gy53zQRGoteL77X2Q2x30JLFYc3ONdlYWekcfqsERW8","refresh_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwiaWF0IjoxNzgzODkxMzMxLCJleHAiOjE3ODQ0OTYxMzEsInR5cGUiOiJyZWZyZXNoIn0.dP-sfewQxfoAtNWnI_BCMrYtt2WygqAGgtJRyb6KMi8","token_type":"bearer"}
+HTTP 200
+
+## 6. Acceso a ruta protegida SIN token - GET /tareas
+{"detalle":"No autenticado: token ausente, inválido o expirado"}
+HTTP 401
+
+## 7. Acceso a ruta protegida CON token inválido - GET /tareas
+{"detalle":"No autenticado: token ausente, inválido o expirado"}
+HTTP 401
+
+## 8. Crear tarea con token válido - POST /tareas
+{"id":1,"titulo":"Comprar ingredientes","descripcion":"Para la cena del sabado","completada":false,"fecha_limite":null,"id_categoria":null}
+HTTP 201
+
+## 9. Listar tareas propias con token válido - GET /tareas
+[{"id":1,"titulo":"Comprar ingredientes","descripcion":"Para la cena del sabado","completada":false,"fecha_limite":null,"id_categoria":null}]
+HTTP 200
+
+## 10. Acceso a endpoint de administrador con rol insuficiente - GET /admin/usuarios (usuario estándar)
+{"detalle":"No tiene permisos suficientes para esta operación"}
+HTTP 403
+
+## 11. Acceso a endpoint de administrador con rol correcto - GET /admin/usuarios (administrador)
+[{"id":1,"correo":"maria@example.com","rol":"usuario_estandar","activo":true},{"id":2,"correo":"admin@example.com","rol":"administrador","activo":true}]
+HTTP 200
+
+## 12. Renovación de token - POST /auth/refresh
+{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiY29ycmVvIjoibWFyaWFAZXhhbXBsZS5jb20iLCJyb2wiOiJ1c3VhcmlvX2VzdGFuZGFyIiwiaWF0IjoxNzgzODkxMzMxLCJleHAiOjE3ODM4OTIyMzEsInR5cGUiOiJhY2Nlc3MifQ.VRbu7H01XV2ElPs17HmwOOTvGi54UjRmfUDQxDhHzCA","refresh_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiaWF0IjoxNzgzODkxMzMxLCJleHAiOjE3ODQ0OTYxMzEsInR5cGUiOiJyZWZyZXNoIn0.ta1rHXx7Ci6HXg1pn4OmdNqN5qemJbTWhtp5M3Uhp9k","token_type":"bearer"}
+HTTP 200
+
+## 13. Acceso/edición de tarea de OTRO usuario (403 por propiedad del recurso) - PUT /tareas/{id}
+{"detalle":"No puede operar sobre tareas de otro usuario"}
+HTTP 403
